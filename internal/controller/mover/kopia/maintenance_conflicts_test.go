@@ -68,7 +68,7 @@ var _ = Describe("Maintenance Schedule Conflict Resolution", func() {
 		k8sClient = fake.NewClientBuilder().WithScheme(s).Build()
 
 		// Create maintenance manager
-		manager = NewMaintenanceManager(k8sClient, logger, "test-image:latest")
+		manager = NewMaintenanceManager(k8sClient, logger, "test-image:latest", nil)
 	})
 
 	AfterEach(func() {
@@ -503,7 +503,7 @@ var _ = Describe("Maintenance Conflict Resolution Edge Cases", func() {
 		Expect(rbacv1.AddToScheme(s)).To(Succeed())
 
 		k8sClient = fake.NewClientBuilder().WithScheme(s).Build()
-		manager = NewMaintenanceManager(k8sClient, logger, "test-image:latest")
+		manager = NewMaintenanceManager(k8sClient, logger, "test-image:latest", nil)
 	})
 
 	AfterEach(func() {
