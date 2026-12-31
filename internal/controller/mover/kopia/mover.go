@@ -1466,18 +1466,22 @@ func (m *Mover) setupPrerequisites(ctx context.Context) (*corev1.PersistentVolum
 func (m *Mover) handleJobCompletion(ctx context.Context, job *batchv1.Job,
 	dataPVC *corev1.PersistentVolumeClaim) (mover.Result, error) {
 	// Job handling - check for completion or failure
-	if job.Status.Failed > 0 {
-		// For destination jobs, parse logs for discovery information
-		if !m.isSource && m.destinationStatus != nil {
+	//
+	// Decide on Succeeded first: a job that completed after one or more
+	// failed attempts has both Status.Succeeded > 0 and Status.Failed > 0.
+	// handleJobStatus() has already deleted jobs that reached their backoff
+	// limit, so a job that gets this far with Succeeded > 0 has completed
+	// successfully. Checking Failed first reported such a job as still in
+	// progress forever: the ReplicationSource stuck in SyncInProgress, the job
+	// was never cleaned up, and no further sync was scheduled.
+	if job.Status.Succeeded == 0 {
+		// Not finished yet (may still be retrying). For destination jobs,
+		// parse logs for discovery information in case an attempt failed.
+		if job.Status.Failed > 0 && !m.isSource && m.destinationStatus != nil {
 			m.updateDestinationDiscoveryStatus()
 		}
-		// Job has failed - this should have been handled in ensureJob,
-		// but we check here too for safety
-		return mover.InProgress(), nil
-	}
-
-	// Stop here if the job hasn't completed yet
-	if job.Status.Succeeded == 0 {
+		// Job is running or retrying - failures are handled in ensureJob
+		// once the backoff limit is reached
 		return mover.InProgress(), nil
 	}
 
